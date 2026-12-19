@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.skd.teleport_animation.mixin",
+  "plugin": "com.skd.teleport_animation.mixin.TeleportMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "EntityMixin",
+    "WaystonesPlayerWaystoneManagerMixin",
+    "WaystonesWarpPlateBlockEntityMixin",
+    "DistantHorizonsRenderUtilMixin",
+    "LeawindThirdPersonEventsNeoForgeMixin",
+    "LeawindThirdPersonLegacyMixin",
+    "LeawindThirdPersonImplMixin"
+  ],
+  "client": [
+    "CameraAccessor",
+    "CameraMixin",
+    "GuiMixin",
+    "KeyboardInputMixin",
+    "MouseHandlerMixin",
+    "EntityRendererMixin",
+    "ScreenEffectRendererMixin",
+    "LevelRendererMixin",
+    "MinecraftMixin",
+    "VoxyClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
