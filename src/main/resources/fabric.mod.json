@@ -1,0 +1,44 @@
+{
+	"schemaVersion": 1,
+	"id": "teleport_animation",
+	"version": "${version}",
+	"name": "Teleport Animation",
+	"description": "Adds a cinematic teleport transition when using Waystones.",
+	"authors": [
+		"Codex",
+		"SKD"
+	],
+	"contributors": [
+		"hookuru_"
+	],
+	"contact": {
+		"sources": "https://github.com/codex-skd/teleport-animation"
+	},
+	"license": "Custom",
+	"icon": "assets/teleport_animation/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.skd.teleport_animation.TeleportAnimation"
+		],
+		"client": [
+			"com.skd.teleport_animation.ClientModEvents"
+		]
+	},
+	"mixins": [
+		"teleport_animation.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"voxy": "*",
+		"distanthorizons": "*",
+		"bobby": "*",
+		"leawind_third_person": "*",
+		"waystones": "*"
+	}
+}
