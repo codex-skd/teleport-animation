@@ -1,0 +1,140 @@
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "${mod_id}-${minecraft_version}-${mod_framework}-${forge_version}"
+}
+
+// Minecraft 1.21.1 ships Java 21 to end users, so the mod targets Java 21.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+java {
+    withSourcesJar()
+}
+
+// Include generated resources
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+minecraft {
+    // Forge 1.20.6+ uses Mojang official mappings at compile-time AND runtime, so no reobfuscation is needed.
+    mappings channel: 'official', version: minecraft_version
+    reobf = false
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+
+            // Mixin requires either specifying the config via command line, or in the Manifest.
+            args "--mixin.config=${mod_id}.mixins.json"
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
+        }
+    }
+}
+
+repositories {
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+}
+
+// This block of code expands all declared replace properties in the specified resource targets.
+// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            forge_version          : forge_version,
+            forge_version_range    : forge_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_credits            : mod_credits,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_id,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : mod_authors,
+                // Add the Mixin config to the manifest so Mixin detects the mod at runtime.
+                'MixinConfigs'            : "${mod_id}.mixins.json"
+        ])
+    }
+    // Bundle the project license into every artifact.
+    from(rootProject.file('LICENSE'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+// Merge the resources and compiled classes into the same directory. This is required so that
+// FML can discover the mod (mods.toml together with the annotated @Mod classes) from a single
+// output directory when running the development runs.
+sourceSets.each { sourceSet ->
+    def dir = layout.buildDirectory.dir("sourcesSets/$sourceSet.name")
+    sourceSet.output.resourcesDir = dir
+    sourceSet.java.destinationDirectory = dir
+    // Both tasks write to the same directory and processResources may clean files recorded from an
+    // earlier build, classes included. Run it before compileJava, or the jar can end up without classes.
+    tasks.named(sourceSet.compileJavaTaskName).configure {
+        dependsOn(tasks.named(sourceSet.processResourcesTaskName))
+    }
+}
